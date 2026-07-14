@@ -6,6 +6,22 @@
 
 TenderHub aggregates tenders from every South African government, municipal, SOE, university, and private source into a single searchable, AI-powered SaaS. This repository contains **both** the founder-grade strategy pack **and** a runnable Next.js MVP that demonstrates the vision end-to-end.
 
+## See it live in 90 seconds
+
+The MVP is production-ready as a static Next.js build with zero external dependencies (no DB, no API keys). Deploy to Vercel with one click:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsnerantie%2FTennderHub&project-name=tenderhub&repository-name=tenderhub)
+
+Or clone and run locally:
+
+```bash
+git clone https://github.com/snerantie/TennderHub.git
+cd TennderHub
+npm install
+npm run dev
+# → http://localhost:3000
+```
+
 ---
 
 ## Contents
