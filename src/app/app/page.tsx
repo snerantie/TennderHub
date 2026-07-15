@@ -16,10 +16,10 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TenderCard } from "@/components/tender/tender-card";
 import { MatchBadge } from "@/components/tender/match-badge";
-import { getTender, openTenders } from "@/lib/data/tenders";
-import { demoUser, demoWatchlist } from "@/lib/data/user";
+import { openTenders } from "@/lib/data/tenders";
+import { requireUserWithProfile } from "@/lib/current-user";
+import { getWatchlistWithTenders } from "@/lib/actions/watchlist";
 import { scoreMatch } from "@/lib/matching";
 import {
   daysRemaining,
@@ -29,23 +29,28 @@ import {
   formatDate,
   pluralize,
 } from "@/lib/format";
+import { industryName } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { Tender } from "@/lib/types";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const user = await requireUserWithProfile();
+  const matcherUser = { id: user.id, profile: user.profile! };
+
   const tenders = openTenders();
   const matched = tenders
-    .map((t) => ({ tender: t, match: scoreMatch(demoUser, t) }))
+    .map((t) => ({ tender: t, match: scoreMatch(matcherUser, t) }))
     .sort((a, b) => b.match.score - a.match.score);
 
   const topMatches = matched.slice(0, 5);
 
-  const watched = demoWatchlist
-    .map((w) => ({ ...w, tender: getTender(w.tenderId)! }))
-    .filter((w) => w.tender);
+  const watched = await getWatchlistWithTenders();
 
   const closingSoon = watched
-    .filter((w) => daysRemaining(w.tender.closesAt) <= 14 && w.tender.status === "OPEN")
+    .filter(
+      (w) =>
+        daysRemaining(w.tender.closesAt) <= 14 && w.tender.status === "OPEN"
+    )
     .sort(
       (a, b) => daysRemaining(a.tender.closesAt) - daysRemaining(b.tender.closesAt)
     );
@@ -66,14 +71,15 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Greeting + intro */}
+      {/* Greeting */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
-            {greeting}, {demoUser.fullName.split(" ")[0]} <span className="ml-1">☀</span>
+            {greeting}, {(user.fullName.split(" ")[0] ?? user.fullName)} <span className="ml-1">☀</span>
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {topMatches.length} new matches scored against your profile · {closingSoon.length}{" "}
+            {topMatches.length} new matches scored against your profile ·{" "}
+            {closingSoon.length}{" "}
             {pluralize(closingSoon.length, "tender")} closing within 14 days.
           </p>
         </div>
@@ -116,7 +122,8 @@ export default function DashboardPage() {
             watched.filter((w) => daysRemaining(w.tender.closesAt) < 7).length
           )}
           hint={`${
-            closingSoon.length - watched.filter((w) => daysRemaining(w.tender.closesAt) < 7).length
+            closingSoon.length -
+            watched.filter((w) => daysRemaining(w.tender.closesAt) < 7).length
           } more in the 7–14 day band`}
           tone="danger"
         />
@@ -148,7 +155,12 @@ export default function DashboardPage() {
             </div>
             <div className="grid gap-3">
               {topMatches.slice(0, 4).map(({ tender, match }) => (
-                <TopMatchRow key={tender.id} tender={tender} score={match.score} rationale={match.rationale} />
+                <TopMatchRow
+                  key={tender.id}
+                  tender={tender}
+                  score={match.score}
+                  rationale={match.rationale}
+                />
               ))}
             </div>
           </section>
@@ -176,43 +188,45 @@ export default function DashboardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <ProfileRow label="Company" value={demoUser.profile.companyName} />
+              <ProfileRow label="Company" value={user.profile!.companyName} />
               <ProfileRow
                 label="B-BBEE"
                 value={
-                  demoUser.profile.bbbeeLevel
-                    ? `Level ${demoUser.profile.bbbeeLevel}`
+                  user.profile!.bbbeeLevel
+                    ? `Level ${user.profile!.bbbeeLevel}`
                     : "—"
                 }
               />
               <ProfileRow
                 label="Team size"
-                value={demoUser.profile.sizeBucket + " employees"}
+                value={user.profile!.sizeBucket + " employees"}
               />
               <div>
                 <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
                   Industries
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {demoUser.profile.industries.map((i) => (
+                  {user.profile!.industries.map((i) => (
                     <Badge key={i} variant="secondary">
-                      {i}
+                      {industryName(i)}
                     </Badge>
                   ))}
                 </div>
               </div>
-              <div>
-                <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
-                  Keywords
+              {user.profile!.keywords.length > 0 && (
+                <div>
+                  <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
+                    Keywords
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {user.profile!.keywords.map((k) => (
+                      <Badge key={k} variant="outline">
+                        {k}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {demoUser.profile.keywords.map((k) => (
-                    <Badge key={k} variant="outline">
-                      {k}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
+              )}
               <Button asChild variant="outline" className="mt-2 w-full">
                 <Link href="/app/settings">Edit profile</Link>
               </Button>
@@ -225,7 +239,11 @@ export default function DashboardPage() {
                 <ClipboardList className="h-4 w-4 text-secondary" />
                 Recently updated
               </CardTitle>
-              <CardDescription>Latest activity across your bids.</CardDescription>
+              <CardDescription>
+                {watched.length === 0
+                  ? "Save a tender to see it here."
+                  : "Latest activity across your bids."}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {watched.slice(0, 4).map((w) => (
@@ -248,6 +266,11 @@ export default function DashboardPage() {
                   )}
                 </div>
               ))}
+              {watched.length === 0 && (
+                <div className="rounded-md border border-dashed border-border/70 p-4 text-center text-xs text-muted-foreground">
+                  Nothing on your watchlist yet.
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -256,16 +279,14 @@ export default function DashboardPage() {
   );
 }
 
-/* ============================================================
-   Bits
-   ============================================================ */
+/* helpers */
 
 function median(nums: number[]) {
   if (nums.length === 0) return 0;
   const sorted = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2
-    ? sorted[mid]
+    ? (sorted[mid] ?? 0)
     : Math.round(((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2);
 }
 
@@ -357,7 +378,8 @@ function DeadlineTimeline({ tenders }: { tenders: Tender[] }) {
   const upcoming = tenders
     .filter((t) => t.status === "OPEN")
     .sort(
-      (a, b) => new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime()
+      (a, b) =>
+        new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime()
     );
 
   if (upcoming.length === 0) {
@@ -397,7 +419,12 @@ function DeadlineTimeline({ tenders }: { tenders: Tender[] }) {
               style={{ left: `${pos}%` }}
               title={t.title}
             >
-              <div className={cn("h-3 w-3 rounded-full ring-4 ring-background", dot)} />
+              <div
+                className={cn(
+                  "h-3 w-3 rounded-full ring-4 ring-background",
+                  dot
+                )}
+              />
               <div className="absolute left-1/2 mt-2 w-24 -translate-x-1/2 text-center text-[10px] text-muted-foreground">
                 {formatDate(t.closesAt)}
               </div>

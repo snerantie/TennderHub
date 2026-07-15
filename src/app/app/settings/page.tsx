@@ -8,10 +8,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { demoUser } from "@/lib/data/user";
-import { INDUSTRIES, PROVINCES, industryName, provinceName } from "@/lib/constants";
+import { requireUserWithProfile } from "@/lib/current-user";
+import {
+  INDUSTRIES,
+  PROVINCES,
+  industryName,
+} from "@/lib/constants";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const user = await requireUserWithProfile();
+  const profile = user.profile!;
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
@@ -31,19 +38,16 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <Field label="Full name" defaultValue={demoUser.fullName} />
-          <Field label="Email" defaultValue={demoUser.email} type="email" />
-          <Field label="Company" defaultValue={demoUser.profile.companyName} />
+          <Field label="Full name" defaultValue={user.fullName} />
+          <Field label="Email" defaultValue={user.email} type="email" disabled />
+          <Field label="Company" defaultValue={profile.companyName} />
           <Field
             label="B-BBEE level"
-            defaultValue={demoUser.profile.bbbeeLevel?.toString() ?? ""}
+            defaultValue={profile.bbbeeLevel?.toString() ?? ""}
             type="number"
           />
           <Field label="CSD number" placeholder="MAAA0123456" />
-          <Field
-            label="Company size"
-            defaultValue={demoUser.profile.sizeBucket}
-          />
+          <Field label="Company size" defaultValue={profile.sizeBucket} />
         </CardContent>
       </Card>
 
@@ -59,9 +63,8 @@ export default function SettingsPage() {
             <Badge
               key={p.code}
               variant={
-                demoUser.profile.provinces.includes(p.code) ? "brand" : "outline"
+                profile.provinces.includes(p.code) ? "brand" : "outline"
               }
-              className="cursor-pointer"
             >
               {p.name}
             </Badge>
@@ -83,37 +86,42 @@ export default function SettingsPage() {
                 <Badge
                   key={i.code}
                   variant={
-                    demoUser.profile.industries.includes(i.code)
-                      ? "secondary"
-                      : "outline"
+                    profile.industries.includes(i.code) ? "secondary" : "outline"
                   }
-                  className="cursor-pointer"
                 >
                   {i.name}
                 </Badge>
               ))}
             </div>
           </div>
-          <div>
-            <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
-              Services (free text)
+          {profile.services.length > 0 && (
+            <div>
+              <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
+                Services
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {profile.services.map((s) => (
+                  <Badge key={s} variant="outline">
+                    {s}
+                  </Badge>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {demoUser.profile.services.map((s) => (
-                <Badge key={s} variant="outline">{s}</Badge>
-              ))}
+          )}
+          {profile.keywords.length > 0 && (
+            <div>
+              <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
+                Keywords (used for alerts)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {profile.keywords.map((k) => (
+                  <Badge key={k} variant="outline">
+                    {k}
+                  </Badge>
+                ))}
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
-              Keywords (used for alerts)
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {demoUser.profile.keywords.map((k) => (
-                <Badge key={k} variant="outline">{k}</Badge>
-              ))}
-            </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 
@@ -125,10 +133,10 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <NotifRow label="New matching tenders" email in_app sms={false} />
-          <NotifRow label="Briefing reminders (T-2 days)" email in_app sms />
-          <NotifRow label="Closing reminders (T-7, T-3, T-1)" email in_app sms={false} />
-          <NotifRow label="Weekly digest (Monday 07:00)" email in_app={false} sms={false} />
+          <NotifRow label="New matching tenders" email inApp />
+          <NotifRow label="Briefing reminders (T-2 days)" email inApp sms />
+          <NotifRow label="Closing reminders (T-7, T-3, T-1)" email inApp />
+          <NotifRow label="Weekly digest (Monday 07:00)" email />
         </CardContent>
       </Card>
 
@@ -154,16 +162,23 @@ function Field({
   defaultValue,
   placeholder,
   type = "text",
+  disabled = false,
 }: {
   label: string;
   defaultValue?: string;
   placeholder?: string;
   type?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="block">
       <div className="mb-1 text-xs font-medium text-muted-foreground">{label}</div>
-      <Input defaultValue={defaultValue} placeholder={placeholder} type={type} />
+      <Input
+        defaultValue={defaultValue}
+        placeholder={placeholder}
+        type={type}
+        disabled={disabled}
+      />
     </label>
   );
 }
@@ -171,12 +186,12 @@ function Field({
 function NotifRow({
   label,
   email,
-  in_app,
+  inApp,
   sms,
 }: {
   label: string;
   email?: boolean;
-  in_app?: boolean;
+  inApp?: boolean;
   sms?: boolean;
 }) {
   return (
@@ -184,7 +199,7 @@ function NotifRow({
       <span>{label}</span>
       <div className="flex gap-2 text-xs">
         <Badge variant={email ? "success" : "outline"}>Email</Badge>
-        <Badge variant={in_app ? "success" : "outline"}>In-app</Badge>
+        <Badge variant={inApp ? "success" : "outline"}>In-app</Badge>
         <Badge variant={sms ? "success" : "outline"}>SMS</Badge>
       </div>
     </div>

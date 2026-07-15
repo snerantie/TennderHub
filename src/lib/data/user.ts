@@ -1,83 +1,45 @@
-import type { User, WatchlistItem } from "../types";
+/**
+ * @deprecated
+ *
+ * These mock objects were used in the pre-auth demo. Real user data now comes
+ * from `src/lib/current-user.ts` (`getCurrentUser`, `requireUser`,
+ * `requireUserWithProfile`). This module is kept only as a fallback profile
+ * shape for pages that haven't been migrated yet — remove once every
+ * consumer is updated.
+ *
+ * Watchlist data now lives in Postgres — see `src/lib/watchlist-actions.ts`.
+ */
+
+import type { CompanyProfile, User, WatchlistItem } from "../types";
 
 /**
- * Demo user representing the primary persona (Thabo — solo IT consultant).
- * In production, the current user is loaded from Auth.js session.
+ * Default profile used when a signed-in user hasn't completed onboarding.
+ * Fields are neutral so match scores land in a "cold-start" range.
  */
-export const demoUser: User = {
-  id: "u-demo",
-  fullName: "Thabo Mokoena",
-  email: "thabo@northstarcloud.co.za",
-  role: "OWNER",
-  plan: "PROFESSIONAL",
-  profile: {
-    companyName: "Northstar Cloud Consulting",
-    industries: ["it.cloud", "it.consulting", "it.security"],
-    provinces: ["GT", "NATIONAL"],
-    sizeBucket: "1-10",
-    bbbeeLevel: 1,
-    cidbGrades: [],
-    services: [
-      "AWS migration",
-      "Azure landing zones",
-      "Cloud security",
-      "Kubernetes",
-      "DevOps",
-      "SOC-as-a-Service",
-    ],
-    keywords: [
-      "cloud",
-      "aws",
-      "azure",
-      "migration",
-      "cybersecurity",
-      "soc",
-      "devops",
-      "kubernetes",
-    ],
-  },
+export const defaultProfile: CompanyProfile = {
+  companyName: "Your company",
+  industries: [],
+  provinces: [],
+  sizeBucket: "1-10",
+  cidbGrades: [],
+  services: [],
+  keywords: [],
 };
 
 /**
- * Pre-populated watchlist so the demo shows a real pipeline immediately.
+ * Empty user used for demo pages that haven't been migrated to real auth yet.
+ * DO NOT rely on this for any authenticated flow — use getCurrentUser().
  */
-export const demoWatchlist: WatchlistItem[] = [
-  {
-    tenderId: "t-001",
-    status: "BIDDING",
-    bidValueCents: 380_000_000,
-    note: "Attending Wits briefing on 22 July. Lerato to prep exec summary.",
-    updatedAt: "2026-07-11T09:00:00Z",
-  },
-  {
-    tenderId: "t-003",
-    status: "ASSESSING",
-    note: "Big one — need to check OT/ICS credentials.",
-    updatedAt: "2026-07-10T14:00:00Z",
-  },
-  {
-    tenderId: "t-010",
-    status: "INTERESTED",
-    updatedAt: "2026-07-09T08:20:00Z",
-  },
-  {
-    tenderId: "t-016",
-    status: "ASSESSING",
-    note: "SARS mobile — great fit for our React Native team.",
-    updatedAt: "2026-07-10T18:00:00Z",
-  },
-  {
-    tenderId: "t-019",
-    status: "BIDDING",
-    bidValueCents: 410_000_000,
-    note: "UJ Wi-Fi 7 — partnering with Aruba distributor.",
-    updatedAt: "2026-07-11T11:30:00Z",
-  },
-  {
-    tenderId: "t-007",
-    status: "SUBMITTED",
-    bidValueCents: 985_000_000,
-    note: "UCT HPC — submitted 8 July. Award decision expected end of July.",
-    updatedAt: "2026-07-08T15:00:00Z",
-  },
-];
+export const emptyUser: User = {
+  id: "u-empty",
+  fullName: "New user",
+  email: "",
+  role: "OWNER",
+  plan: "FREE",
+  profile: defaultProfile,
+};
+
+/**
+ * Empty starting watchlist. Real data comes from prisma.watchlistItem.
+ */
+export const demoWatchlist: WatchlistItem[] = [];

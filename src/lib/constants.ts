@@ -65,6 +65,7 @@ export const WATCH_STATUSES = [
   { code: "SUBMITTED", name: "Submitted", color: "bg-warning/20" },
   { code: "AWARDED", name: "Awarded", color: "bg-success/20" },
   { code: "LOST", name: "Lost", color: "bg-destructive/20" },
+  { code: "WITHDRAWN", name: "Withdrawn", color: "bg-muted" },
 ] as const;
 
 export type WatchStatus = (typeof WATCH_STATUSES)[number]["code"];

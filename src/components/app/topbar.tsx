@@ -1,10 +1,23 @@
 "use client";
-import { Bell, Search } from "lucide-react";
+import { Bell, LogOut, Search, User as UserIcon } from "lucide-react";
+import { useState } from "react";
+import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Badge } from "@/components/ui/badge";
+import { initials } from "@/lib/format";
 
-export function Topbar() {
+export function Topbar({
+  user,
+}: {
+  user: {
+    fullName: string;
+    email: string;
+    plan: "FREE" | "PROFESSIONAL" | "BUSINESS" | "ENTERPRISE";
+  };
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur md:px-6">
       <div className="relative flex-1 max-w-xl">
@@ -26,8 +39,49 @@ export function Topbar() {
           <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-secondary" />
         </Button>
         <Badge variant="brand" className="ml-1 hidden md:inline-flex">
-          Professional
+          {user.plan}
         </Badge>
+
+        {/* Account menu */}
+        <div className="relative ml-1">
+          <button
+            type="button"
+            aria-label="Account menu"
+            onClick={() => setMenuOpen((s) => !s)}
+            onBlur={() => setTimeout(() => setMenuOpen(false), 150)}
+            className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/20"
+          >
+            {initials(user.fullName)}
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-md border border-border bg-popover p-1 text-sm shadow-raise">
+              <div className="px-3 py-2">
+                <div className="truncate text-sm font-medium">
+                  {user.fullName}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </div>
+              </div>
+              <hr className="my-1 border-border" />
+              <a
+                href="/app/settings"
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 hover:bg-accent"
+              >
+                <UserIcon className="h-4 w-4" />
+                Account settings
+              </a>
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: "/" })}
+                className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-destructive hover:bg-destructive/10"
+              >
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
