@@ -20,19 +20,22 @@ import {
 } from "@/components/charts";
 import { openTenders } from "@/lib/data/tenders";
 import { getOrganization } from "@/lib/data/organizations";
-import { demoUser, demoWatchlist } from "@/lib/data/user";
+import { requireUserWithProfile } from "@/lib/current-user";
+import { getWatchlistWithTenders } from "@/lib/actions/watchlist";
 import { scoreMatch } from "@/lib/matching";
 import { PROVINCES, industryName, provinceName } from "@/lib/constants";
 import { formatCompactCurrencyCents } from "@/lib/format";
 
-export default function AnalyticsPage() {
+export default async function AnalyticsPage() {
+  const user = await requireUserWithProfile();
+  const watchlist = await getWatchlistWithTenders();
   const tenders = openTenders();
   const matched = tenders.map((t) => ({
     tender: t,
-    match: scoreMatch(demoUser, t),
+    match: scoreMatch({ id: user.id, profile: user.profile! }, t),
   }));
 
-  const totalPipeline = demoWatchlist
+  const totalPipeline = watchlist
     .filter((w) => ["ASSESSING", "BIDDING", "SUBMITTED"].includes(w.status))
     .reduce((sum, w) => sum + (w.bidValueCents ?? 0), 0);
 
@@ -60,8 +63,8 @@ export default function AnalyticsPage() {
 
   // Top organizations you've engaged with
   const engagedOrgCounts = new Map<string, number>();
-  demoWatchlist.forEach((w) => {
-    const t = tenders.find((x) => x.id === w.tenderId);
+  watchlist.forEach((w) => {
+    const t = w.tender;
     if (t) {
       engagedOrgCounts.set(
         t.organizationId,
@@ -95,9 +98,9 @@ export default function AnalyticsPage() {
         />
         <Kpi
           label="Saved"
-          value={demoWatchlist.length.toString()}
+          value={watchlist.length.toString()}
           delta={`${
-            demoWatchlist.filter((w) => w.status === "BIDDING").length
+            watchlist.filter((w) => w.status === "BIDDING").length
           } bidding`}
           icon={ClipboardList}
           tone="warning"

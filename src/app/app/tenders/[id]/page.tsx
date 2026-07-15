@@ -31,7 +31,7 @@ import { Progress } from "@/components/ui/progress";
 import { MatchBadge } from "@/components/tender/match-badge";
 import { getTender, tenders } from "@/lib/data/tenders";
 import { getOrganization } from "@/lib/data/organizations";
-import { demoUser } from "@/lib/data/user";
+import { requireUserWithProfile } from "@/lib/current-user";
 import { scoreMatch } from "@/lib/matching";
 import {
   daysRemaining,
@@ -46,11 +46,11 @@ import {
 import { industryName, provinceName } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export function generateStaticParams() {
-  return tenders.map((t) => ({ id: t.id }));
-}
+// This is an authenticated Server Component — do NOT pre-render at build time.
+// Rendering per-request lets us use the signed-in user's profile to score matches.
+export const dynamic = "force-dynamic";
 
-export default function TenderDetailPage({
+export default async function TenderDetailPage({
   params,
 }: {
   params: { id: string };
@@ -58,14 +58,15 @@ export default function TenderDetailPage({
   const tender = getTender(params.id);
   if (!tender) return notFound();
 
+  const user = await requireUserWithProfile();
   const org = getOrganization(tender.organizationId);
-  const match = scoreMatch(demoUser, tender);
+  const match = scoreMatch({ id: user.id, profile: user.profile! }, tender);
   const closesIn = daysRemaining(tender.closesAt);
   const heat = deadlineHeat(closesIn);
   const briefingIn = tender.briefingAt ? daysRemaining(tender.briefingAt) : null;
 
   // Build compliance checklist: static examples + profile overlays.
-  const compliance = buildCompliance(tender);
+  const compliance = buildCompliance(tender, user.profile!);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -130,7 +131,7 @@ export default function TenderDetailPage({
                   Match analysis
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  · scored against {demoUser.profile.companyName}
+                  · scored against {user.profile!.companyName}
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-foreground">
@@ -258,7 +259,7 @@ export default function TenderDetailPage({
                   {formatCompactCurrencyCents(tender.valueMaxCents)}
                 </span>{" "}
                 band, aligned with{" "}
-                {demoUser.profile.sizeBucket} employee firms.
+                {user.profile!.sizeBucket} employee firms.
               </p>
               <p>
                 The scope covers {tender.industries.map(industryName).join(", ")}.
@@ -477,9 +478,11 @@ type ComplianceCheck = {
   status: "ok" | "fail" | "unknown";
 };
 
-function buildCompliance(tender: ReturnType<typeof getTender>): ComplianceCheck[] {
+function buildCompliance(
+  tender: ReturnType<typeof getTender>,
+  profile: import("@/lib/types").CompanyProfile
+): ComplianceCheck[] {
   if (!tender) return [];
-  const profile = demoUser.profile;
   const checks: ComplianceCheck[] = [];
 
   if (tender.bbbeeMinLevel) {

@@ -15,7 +15,16 @@ import {
 import { Logo } from "@/components/ui/logo";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { demoUser } from "@/lib/data/user";
+import { initials } from "@/lib/format";
+
+type Props = {
+  user: {
+    fullName: string;
+    email: string;
+    plan: "FREE" | "PROFESSIONAL" | "BUSINESS" | "ENTERPRISE";
+    companyName: string;
+  };
+};
 
 const nav: {
   label: string;
@@ -35,7 +44,14 @@ const bottomNav = [
   { label: "Admin console", href: "/admin", icon: Shield },
 ];
 
-export function Sidebar() {
+const PLAN_LABEL: Record<Props["user"]["plan"], string> = {
+  FREE: "Free plan",
+  PROFESSIONAL: "Professional plan",
+  BUSINESS: "Business plan",
+  ENTERPRISE: "Enterprise plan",
+};
+
+export function Sidebar({ user }: Props) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/app" ? pathname === "/app" : pathname?.startsWith(href);
@@ -65,17 +81,21 @@ export function Sidebar() {
 
           <div className="mt-6 rounded-lg bg-gradient-to-br from-primary/10 via-secondary/5 to-transparent p-3 ring-1 ring-inset ring-border">
             <div className="text-xs font-semibold text-primary">
-              Professional plan
+              {PLAN_LABEL[user.plan]}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
-              1 of 1 Analyzer runs used today
+              {user.plan === "FREE"
+                ? "3 alerts, 20 searches/day"
+                : "Personalised matching enabled"}
             </div>
-            <Link
-              href="/app/settings/billing"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-secondary hover:underline"
-            >
-              Upgrade to Business →
-            </Link>
+            {user.plan !== "ENTERPRISE" && (
+              <Link
+                href="/app/settings"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-secondary hover:underline"
+              >
+                {user.plan === "FREE" ? "Upgrade" : "Manage plan"} →
+              </Link>
+            )}
           </div>
         </div>
 
@@ -98,21 +118,17 @@ export function Sidebar() {
 
           <div className="mt-3 flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
             <div className="grid h-8 w-8 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-              {demoUser.fullName
-                .split(" ")
-                .slice(0, 2)
-                .map((n) => n[0])
-                .join("")}
+              {initials(user.fullName)}
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">
-                {demoUser.fullName}
+                {user.fullName}
               </div>
               <div className="truncate text-xs text-muted-foreground">
-                {demoUser.profile.companyName}
+                {user.companyName}
               </div>
             </div>
-            <Badge variant="brand">{demoUser.plan[0]}</Badge>
+            <Badge variant="brand">{user.plan[0]}</Badge>
           </div>
         </div>
       </div>

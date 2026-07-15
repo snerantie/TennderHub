@@ -1,5 +1,12 @@
-import type { CompanyProfile, MatchScore, Tender, User } from "./types";
+import type { CompanyProfile, MatchScore, Tender } from "./types";
 import { provinceName } from "./constants";
+
+/**
+ * A minimal user shape the matcher needs. Any object with `id` + `profile`
+ * works — the real signed-in user (from `getCurrentUser`) as well as any
+ * synthetic user we might build for testing.
+ */
+export type Matchable = { id: string; profile: CompanyProfile };
 
 /**
  * Deterministic, explainable matching used for the demo.
@@ -105,7 +112,7 @@ function industryScore(profile: CompanyProfile, tender: Tender): number {
   return Math.min(1, 0.7 * direct + 0.5 * family);
 }
 
-export function scoreMatch(user: User, tender: Tender): MatchScore {
+export function scoreMatch(user: Matchable, tender: Tender): MatchScore {
   const p = user.profile;
   const s = {
     industry: industryScore(p, tender),
@@ -144,7 +151,7 @@ export function scoreMatch(user: User, tender: Tender): MatchScore {
 }
 
 function buildRationale(
-  user: User,
+  user: Matchable,
   tender: Tender,
   s: {
     industry: number;
@@ -182,7 +189,7 @@ function buildRationale(
 }
 
 function buildNextSteps(
-  user: User,
+  user: Matchable,
   tender: Tender,
   s: { industry: number; bbbee: number; cidb: number }
 ): string[] {
